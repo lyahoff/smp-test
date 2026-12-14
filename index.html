@@ -91,7 +91,8 @@
             .print-bg-light {
                 background-color: #f8fafc !important;
             }
-            #review-container {
+            /* Разбор ответов печатается только если он разблокирован преподавателем */
+            #review-container:not(.hidden) {
                 display: block !important;
             }
         }
@@ -328,10 +329,10 @@
                     <div class="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-slate-800 no-print">
                         <button type="button" id="btn-toggle-review"
                             class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition flex items-center gap-2 cursor-pointer">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                            <svg id="review-lock-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                             </svg>
-                            <span id="toggle-review-text">Показать разбор ответов</span>
+                            <span id="toggle-review-text">Разбор ответов (по ПИН-коду)</span>
                         </button>
 
                         <button type="button" onclick="window.print()"
@@ -343,9 +344,14 @@
                         </button>
                     </div>
 
-                    <!-- Контейнер разбора ошибок -->
+                    <!-- Контейнер разбора ошибок (открывается только после ввода мастер-ПИН) -->
                     <div id="review-container" class="hidden mt-8 pt-6 border-t border-slate-800 print-border space-y-4">
-                        <h3 class="text-lg font-bold text-white print-text-dark mb-4">Детальный разбор вопросов:</h3>
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <h3 class="text-lg font-bold text-white print-text-dark">Детальный разбор вопросов:</h3>
+                            <span class="px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold no-print">
+                                Доступ разрешен преподавателем
+                            </span>
+                        </div>
                         <div id="review-list" class="space-y-4"></div>
                     </div>
                 </div>
@@ -506,6 +512,46 @@
         </div>
     </div>
 
+    <!-- МОДАЛЬНОЕ ОКНО: ПРОВЕРКА МАСТЕР-ПИН ДЛЯ РАЗБОРА ОТВЕТОВ -->
+    <div id="modal-review-pin" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-slate-900 border border-amber-500/50 rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                    <h3 class="text-base sm:text-lg font-bold text-white">Доступ к разбору ответов</h3>
+                </div>
+                <button type="button" id="btn-close-review-pin" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="review-pin-form" class="space-y-4">
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    Просмотр правильных ответов и ошибок студента разрешен только в присутствии преподавателя. Введите <strong>мастер-ПИН код</strong>:
+                </p>
+                <div>
+                    <input type="password" id="review-pin-input" inputmode="numeric" required placeholder="Введите мастер-ПИН"
+                        class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-base tracking-widest focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20">
+                </div>
+                <div id="review-pin-error" class="hidden text-xs sm:text-sm text-rose-400 font-medium"></div>
+                <div class="flex items-center justify-end gap-3 pt-1">
+                    <button type="button" id="btn-cancel-review-pin"
+                        class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition cursor-pointer">
+                        Отмена
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold transition cursor-pointer">
+                        Открыть разбор
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- МОДАЛЬНОЕ ОКНО: ПАНЕЛЬ ЭКЗАМЕНАТОРА (5 кликов по логотипу) -->
     <div id="modal-examiner-generator" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4 no-print">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto">
@@ -594,7 +640,7 @@
     <script>
         /**
          * =====================================================================
-         * 1. НАСТРОЙКИ SUPABASE (Вставьте сюда URL и Anon Key из вашего проекта)
+         * 1. НАСТРОЙКИ SUPABASE
          * =====================================================================
          */
         const SUPABASE_URL = "https://vyynsadvmgxdfzrjacaj.supabase.co";
@@ -608,7 +654,7 @@
             SUPABASE_ANON_KEY &&
             !SUPABASE_ANON_KEY.includes("ВСТАВЬТЕ")
         ) {
-            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            supabaseClient = window.supabase.createClient(SUPABASE_URL.replace(/\/rest\/v1\/?$/, ''), SUPABASE_ANON_KEY);
         }
 
         /**
@@ -1126,6 +1172,7 @@
             isActive: false,
             isFinished: false,
             isAnnulled: false,
+            isReviewUnlocked: false,
             violations: 0,
             isAwayFromPage: false,   // Флаг текущего нахождения вне вкладки
             lastViolationTime: 0,
@@ -1172,7 +1219,8 @@
             } catch (err) {
                 console.error('Ошибка отправки в Supabase:', err);
                 if (statusEl) {
-                    statusEl.textContent = '⚠ Не удалось отправить в Supabase (проверьте интернет или настройки RLS).';
+                    const msg = err && err.message ? err.message : 'проверьте интернет или SQL-таблицу';
+                    statusEl.textContent = `⚠ Не удалось отправить в Supabase (${msg}).`;
                     statusEl.classList.add('text-amber-400');
                 }
             }
@@ -1416,6 +1464,7 @@
             STATE.isActive = true;
             STATE.isFinished = false;
             STATE.isAnnulled = false;
+            STATE.isReviewUnlocked = false;
             STATE.violations = initialViolations;
             STATE.isAwayFromPage = false;
             STATE.lastViolationTime = 0;
@@ -1724,12 +1773,19 @@
         function finishTest(isTimeOut = false) {
             STATE.isActive = false;
             STATE.isFinished = true;
+            STATE.isReviewUnlocked = false;
             STATE.endTime = new Date();
             clearInterval(STATE.timerInterval);
 
             document.getElementById('modal-confirm-finish').classList.add('hidden');
             document.getElementById('modal-warning').classList.add('hidden');
             document.getElementById('modal-annulled').classList.add('hidden');
+
+            // Сбрасываем состояние блока разбора ответов (закрыто до ввода мастер-ПИН)
+            document.getElementById('review-container').classList.add('hidden');
+            document.getElementById('toggle-review-text').textContent = 'Разбор ответов (по ПИН-коду)';
+            document.getElementById('review-lock-icon').classList.remove('text-blue-400');
+            document.getElementById('review-lock-icon').classList.add('text-amber-400');
 
             const categories = [
                 'Терапия',
@@ -1847,7 +1903,8 @@
                 breakdownContainer.appendChild(card);
             });
 
-            renderReviewList();
+            // Список разбора формируем в DOM только после ввода мастер-ПИН
+            document.getElementById('review-list').innerHTML = '';
             showScreen('screen-result');
         }
 
@@ -1956,7 +2013,8 @@
                 tableWrap.classList.remove('hidden');
             } catch (err) {
                 console.error('Ошибка чтения из Supabase:', err);
-                statusEl.textContent = 'Ошибка при загрузке ведомости из Supabase. Проверьте SQL-политики (SELECT).';
+                const msg = err && err.message ? err.message : 'проверьте SQL-политики (SELECT)';
+                statusEl.textContent = `Ошибка при загрузке ведомости из Supabase: ${msg}`;
                 statusEl.className = 'text-xs text-rose-400';
             }
         }
@@ -2204,12 +2262,24 @@
                 document.getElementById('modal-annulled').classList.add('hidden');
             });
 
-            // 6. Разбор ошибок
+            // 6. Разбор ошибок (только после введения мастер-ПИН кода преподавателя)
             document.getElementById('btn-toggle-review').addEventListener('click', () => {
                 const container = document.getElementById('review-container');
                 const btnText = document.getElementById('toggle-review-text');
-                const isHidden = container.classList.contains('hidden');
 
+                // Если разбор еще не разблокирован мастер-ПИН кодом — открываем модальное окно ввода ПИНа
+                if (!STATE.isReviewUnlocked) {
+                    const pinInput = document.getElementById('review-pin-input');
+                    const pinErr = document.getElementById('review-pin-error');
+                    pinInput.value = '';
+                    pinErr.classList.add('hidden');
+                    document.getElementById('modal-review-pin').classList.remove('hidden');
+                    setTimeout(() => pinInput.focus(), 50);
+                    return;
+                }
+
+                // Если уже разблокирован — переключаем видимость
+                const isHidden = container.classList.contains('hidden');
                 if (isHidden) {
                     container.classList.remove('hidden');
                     btnText.textContent = 'Скрыть разбор ответов';
@@ -2218,6 +2288,43 @@
                     btnText.textContent = 'Показать разбор ответов';
                 }
             });
+
+            // Обработка подтверждения мастер-ПИН для разбора ответов
+            document.getElementById('review-pin-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const pinInput = document.getElementById('review-pin-input');
+                const pinErr = document.getElementById('review-pin-error');
+                const enteredPin = pinInput.value.trim();
+
+                if (enteredPin === EXAMINER_PIN) {
+                    STATE.isReviewUnlocked = true;
+                    pinErr.classList.add('hidden');
+                    pinInput.value = '';
+                    document.getElementById('modal-review-pin').classList.add('hidden');
+
+                    renderReviewList();
+                    document.getElementById('review-container').classList.remove('hidden');
+                    document.getElementById('toggle-review-text').textContent = 'Скрыть разбор ответов';
+
+                    const lockIcon = document.getElementById('review-lock-icon');
+                    lockIcon.classList.remove('text-amber-400');
+                    lockIcon.classList.add('text-blue-400');
+                } else {
+                    pinErr.textContent = 'Неверный мастер-ПИН код преподавателя. Доступ к разбору ответов запрещен.';
+                    pinErr.classList.remove('hidden');
+                    pinInput.value = '';
+                    pinInput.focus();
+                }
+            });
+
+            const closeReviewPinModal = () => {
+                document.getElementById('modal-review-pin').classList.add('hidden');
+                document.getElementById('review-pin-input').value = '';
+                document.getElementById('review-pin-error').classList.add('hidden');
+            };
+
+            document.getElementById('btn-close-review-pin').addEventListener('click', closeReviewPinModal);
+            document.getElementById('btn-cancel-review-pin').addEventListener('click', closeReviewPinModal);
 
             // 7. АНТИ-ЧИТ: Отслеживание ухода со страницы (сворачивание, переключение вкладки, переключение окна)
             document.addEventListener('visibilitychange', () => {
