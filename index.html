@@ -608,7 +608,7 @@
             SUPABASE_ANON_KEY &&
             !SUPABASE_ANON_KEY.includes("ВСТАВЬТЕ")
         ) {
-            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            supabaseClient = window.supabase.createClient(SUPABASE_URL.replace(/\/rest\/v1\/?$/, ''), SUPABASE_ANON_KEY);
         }
 
         /**
@@ -1172,7 +1172,8 @@
             } catch (err) {
                 console.error('Ошибка отправки в Supabase:', err);
                 if (statusEl) {
-                    statusEl.textContent = '⚠ Не удалось отправить в Supabase (проверьте интернет или настройки RLS).';
+                    const msg = err && err.message ? err.message : 'проверьте интернет или SQL-таблицу';
+                    statusEl.textContent = `⚠ Не удалось отправить в Supabase (${msg}).`;
                     statusEl.classList.add('text-amber-400');
                 }
             }
@@ -1956,7 +1957,8 @@
                 tableWrap.classList.remove('hidden');
             } catch (err) {
                 console.error('Ошибка чтения из Supabase:', err);
-                statusEl.textContent = 'Ошибка при загрузке ведомости из Supabase. Проверьте SQL-политики (SELECT).';
+                const msg = err && err.message ? err.message : 'проверьте SQL-политики (SELECT)';
+                statusEl.textContent = `Ошибка при загрузке ведомости из Supabase: ${msg}`;
                 statusEl.className = 'text-xs text-rose-400';
             }
         }
