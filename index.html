@@ -1,0 +1,2269 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Итоговый контроль знаний — 4 курс (Медколледж)</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение официального клиента Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Подключение шрифта Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#172033',
+                            950: '#0b1120',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Защита от выделения текста во время теста */
+        .no-select {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        /* Кастомный скроллбар для темной темы */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* Стили для печати / сохранения в PDF */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                font-size: 12pt;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-card {
+                background-color: #ffffff !important;
+                border: 2px solid #000000 !important;
+                box-shadow: none !important;
+                color: #000000 !important;
+                padding: 20px !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            .print-text-dark {
+                color: #000000 !important;
+            }
+            .print-text-muted {
+                color: #333333 !important;
+            }
+            .print-border {
+                border-color: #cccccc !important;
+            }
+            .print-bg-light {
+                background-color: #f8fafc !important;
+            }
+            #review-container {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-blue-500 selection:text-white">
+
+    <!-- Верхняя навигационная панель (Шапка) -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30 no-print">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div id="examiner-secret-trigger" class="flex items-center gap-3 cursor-pointer select-none" title="Медицинский колледж">
+                <div class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-white leading-tight">Медицинский колледж</h1>
+                    <p class="text-xs text-slate-400">Комплексный контроль • 4 курс</p>
+                </div>
+            </div>
+
+            <!-- Панель статуса во время активного теста -->
+            <div id="test-status-bar" class="hidden flex items-center gap-3 sm:gap-5">
+                <div id="violation-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs sm:text-sm font-medium">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500" id="violation-dot"></span>
+                    <span class="text-slate-300">Нарушения: <strong id="violation-count" class="text-white">0</strong>/2</span>
+                </div>
+
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs sm:text-sm font-mono font-bold text-blue-400" id="timer-box">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span id="timer-display">40:00</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основной контейнер приложения -->
+    <main class="flex-grow flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-4xl">
+
+            <!-- ЭКРАН 1: СТАРТОВЫЙ ЭКРАН -->
+            <section id="screen-start" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-10 shadow-2xl">
+                <div class="max-w-2xl mx-auto">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold uppercase tracking-wider mb-4">
+                        Выпускной курс • 40 вопросов
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-3">
+                        Итоговое тестирование по клиническим дисциплинам
+                    </h2>
+                    <p class="text-slate-400 text-sm sm:text-base mb-6 leading-relaxed">
+                        Тест включает 40 вопросов (по 10 вопросов из разделов: <span class="text-slate-200 font-medium">Терапия</span>, <span class="text-slate-200 font-medium">Хирургия</span>, <span class="text-slate-200 font-medium">Акушерство и гинекология</span>, <span class="text-slate-200 font-medium">Педиатрия</span>). На выполнение отводится <strong class="text-white">40 минут</strong>.
+                    </p>
+
+                    <!-- Блок предупреждения об анти-чит системе -->
+                    <div class="bg-amber-950/40 border border-amber-500/40 rounded-xl p-4 sm:p-5 mb-8">
+                        <div class="flex items-start gap-3.5">
+                            <div class="text-amber-400 shrink-0 mt-0.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-amber-300 font-bold text-sm sm:text-base mb-1.5">
+                                    Внимание! Включен строгий режим контроля (Анти-чит)
+                                </h3>
+                                <ul class="text-amber-200/80 text-xs sm:text-sm space-y-1.5 list-disc list-inside">
+                                    <li>Запрещено сворачивать браузер, переключаться на другие вкладки или открывать сторонние окна.</li>
+                                    <li><strong>1-е нарушение:</strong> выносится строгое предупреждение.</li>
+                                    <li><strong>2-е нарушение:</strong> тест <u>немедленно аннулируется</u> без возможности пересдачи.</li>
+                                    <li>Копирование текста, вызов контекстного меню и обновление страницы заблокированы.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Форма ввода данных студента -->
+                    <form id="start-form" class="space-y-5">
+                        <div>
+                            <label for="student-name" class="block text-sm font-medium text-slate-300 mb-1.5">
+                                Фамилия, Имя, Отчество студента <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" id="student-name" required placeholder="Например: Иванова Анна Сергеевна"
+                                class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition">
+                        </div>
+
+                        <div>
+                            <label for="student-group" class="block text-sm font-medium text-slate-300 mb-1.5">
+                                Номер учебной группы <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" id="student-group" required placeholder="Например: 401-ЛД или 42-СД"
+                                class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition">
+                        </div>
+
+                        <div id="start-error-box" class="hidden p-4 rounded-xl bg-rose-950/60 border border-rose-500/50 text-rose-200 text-sm"></div>
+
+                        <div class="pt-2">
+                            <button type="submit"
+                                class="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-bold text-base shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2 cursor-pointer">
+                                <span>Начать тестирование</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                                </svg>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ЭКРАН 2: ПРОХОЖДЕНИЕ ТЕСТА -->
+            <section id="screen-quiz" class="hidden no-select">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 mb-5 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2.5">
+                            <span id="question-category-badge" class="px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider bg-blue-500/15 text-blue-400 border border-blue-500/30">
+                                Терапия
+                            </span>
+                            <span class="text-sm text-slate-400 font-medium">
+                                Вопрос <strong id="current-q-num" class="text-white">1</strong> из <strong id="total-q-num" class="text-white">40</strong>
+                            </span>
+                        </div>
+                        <span id="progress-percent" class="text-xs font-semibold text-slate-400">0% выполнено</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all duration-300 rounded-full" style="width: 2.5%"></div>
+                    </div>
+                </div>
+
+                <!-- Карточка вопроса -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+                    <h3 id="question-text" class="text-lg sm:text-xl font-bold text-white leading-snug mb-6">
+                        Текст вопроса загружается...
+                    </h3>
+
+                    <div id="options-container" class="space-y-3 mb-8"></div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-800">
+                        <button type="button" id="btn-prev"
+                            class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 font-medium text-sm transition flex items-center gap-2 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                            </svg>
+                            <span>Назад</span>
+                        </button>
+
+                        <div class="flex items-center gap-3 ml-auto">
+                            <button type="button" id="btn-next"
+                                class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-md shadow-blue-600/20 transition flex items-center gap-2 cursor-pointer">
+                                <span>Следующий вопрос</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                </svg>
+                            </button>
+
+                            <button type="button" id="btn-finish"
+                                class="hidden px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition flex items-center gap-2 cursor-pointer">
+                                <span>Завершить тест</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Мини-карта вопросов -->
+                <div class="mt-5 bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4">
+                    <div class="text-xs text-slate-400 font-medium mb-2.5 flex items-center justify-between">
+                        <span>Навигация по вопросам:</span>
+                        <span id="answered-counter" class="text-slate-300">Отвечено: 0 / 40</span>
+                    </div>
+                    <div id="question-grid" class="grid grid-cols-10 sm:grid-cols-20 gap-1.5"></div>
+                </div>
+            </section>
+
+            <!-- ЭКРАН 3: РЕЗУЛЬТАТЫ ТЕСТИРОВАНИЯ (ПРОТОКОЛ) -->
+            <section id="screen-result" class="hidden">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-10 shadow-2xl print-card">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800 print-border">
+                        <div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-blue-400 print-text-muted mb-1">
+                                Протокол итогового тестирования
+                            </div>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-white print-text-dark">
+                                Результаты контроля знаний
+                            </h2>
+                            <div id="supabase-save-status" class="mt-1.5 text-xs text-slate-400 no-print"></div>
+                        </div>
+                        <div id="grade-badge-box" class="px-5 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-center print-bg-light print-border">
+                            <div class="text-xs text-slate-400 print-text-muted uppercase font-semibold">Итоговая оценка</div>
+                            <div id="result-grade" class="text-3xl font-black text-emerald-400 print-text-dark">5 (Отлично)</div>
+                        </div>
+                    </div>
+
+                    <!-- Данные студента -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 py-6 border-b border-slate-800 print-border text-sm">
+                        <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 print-bg-light print-border">
+                            <span class="block text-slate-400 print-text-muted text-xs mb-1">Студент (ФИО):</span>
+                            <strong id="res-name" class="text-base text-white print-text-dark font-bold">—</strong>
+                        </div>
+                        <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 print-bg-light print-border">
+                            <span class="block text-slate-400 print-text-muted text-xs mb-1">Учебная группа:</span>
+                            <strong id="res-group" class="text-base text-white print-text-dark font-bold">—</strong>
+                        </div>
+                        <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 print-bg-light print-border">
+                            <span class="block text-slate-400 print-text-muted text-xs mb-1">Дата и время завершения:</span>
+                            <strong id="res-datetime" class="text-base text-white print-text-dark font-semibold">—</strong>
+                        </div>
+                        <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 print-bg-light print-border">
+                            <span class="block text-slate-400 print-text-muted text-xs mb-1">Общий результат / Нарушения:</span>
+                            <strong id="res-score-summary" class="text-base text-white print-text-dark font-bold">—</strong>
+                        </div>
+                    </div>
+
+                    <!-- Отметка о повторном допуске экзаменатором -->
+                    <div id="res-readmission-banner" class="hidden mt-4 p-4 rounded-xl bg-amber-950/40 border border-amber-500/40 text-amber-200 text-xs sm:text-sm print-bg-light print-border print-text-dark">
+                        <div class="flex items-start gap-2.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5 no-print" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                            </svg>
+                            <div id="res-readmission-text" class="space-y-1"></div>
+                        </div>
+                    </div>
+
+                    <!-- Разбивка по 4 дисциплинам -->
+                    <div class="py-6">
+                        <h3 class="text-base font-bold text-white print-text-dark mb-4">Результаты по клиническим разделам:</h3>
+                        <div id="category-breakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                    </div>
+
+                    <!-- Панель действий -->
+                    <div class="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-slate-800 no-print">
+                        <button type="button" id="btn-toggle-review"
+                            class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition flex items-center gap-2 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                            </svg>
+                            <span id="toggle-review-text">Показать разбор ответов</span>
+                        </button>
+
+                        <button type="button" onclick="window.print()"
+                            class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-600/25 transition flex items-center gap-2 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                            </svg>
+                            <span>Печать / Сохранить протокол в PDF</span>
+                        </button>
+                    </div>
+
+                    <!-- Контейнер разбора ошибок -->
+                    <div id="review-container" class="hidden mt-8 pt-6 border-t border-slate-800 print-border space-y-4">
+                        <h3 class="text-lg font-bold text-white print-text-dark mb-4">Детальный разбор вопросов:</h3>
+                        <div id="review-list" class="space-y-4"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ЭКРАН 4: ЭКРАН АННУЛИРОВАНИЯ (КРАСНЫЙ БЛАНК) -->
+            <section id="screen-annulled" class="hidden">
+                <div class="bg-rose-950 border-2 border-rose-600 rounded-2xl p-6 sm:p-10 shadow-2xl text-white print-card">
+                    <div class="flex flex-col items-center text-center mb-8">
+                        <div class="w-20 h-20 rounded-full bg-rose-600/30 border-2 border-rose-500 flex items-center justify-center text-rose-400 mb-4 animate-pulse no-print">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-11 h-11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-extrabold uppercase tracking-widest mb-3">
+                            Протокол нарушения академической честности
+                        </span>
+                        <h2 class="text-2xl sm:text-4xl font-black text-white print-text-dark tracking-tight uppercase">
+                            ТЕСТ АННУЛИРОВАН ЗА НАРУШЕНИЕ ПРАВИЛ (СПИСЫВАНИЕ)
+                        </h2>
+                        <p class="text-rose-200 print-text-muted mt-2 max-w-xl text-sm sm:text-base">
+                            Зафиксирован повторный выход со страницы тестирования (сворачивание окна браузера или переключение вкладки). Результат заблокирован.
+                        </p>
+                        <div id="supabase-annul-status" class="mt-2 text-xs text-rose-300/80 no-print"></div>
+                    </div>
+
+                    <!-- Детали аннулирования -->
+                    <div class="bg-rose-900/50 border border-rose-700/80 rounded-xl p-5 sm:p-6 max-w-2xl mx-auto space-y-3 text-sm sm:text-base print-bg-light print-border">
+                        <div class="flex justify-between py-2 border-b border-rose-800/70 print-border">
+                            <span class="text-rose-300 print-text-muted">ФИО студента:</span>
+                            <strong id="annul-name" class="text-white print-text-dark text-right">—</strong>
+                        </div>
+                        <div class="flex justify-between py-2 border-b border-rose-800/70 print-border">
+                            <span class="text-rose-300 print-text-muted">Учебная группа:</span>
+                            <strong id="annul-group" class="text-white print-text-dark text-right">—</strong>
+                        </div>
+                        <div class="flex justify-between py-2 border-b border-rose-800/70 print-border">
+                            <span class="text-rose-300 print-text-muted">Точное время и дата блокировки:</span>
+                            <strong id="annul-time" class="text-white print-text-dark text-right">—</strong>
+                        </div>
+                        <div class="flex justify-between py-2 border-b border-rose-800/70 print-border">
+                            <span class="text-rose-300 print-text-muted">Пройдено вопросов до блокировки:</span>
+                            <strong id="annul-progress" class="text-white print-text-dark text-right">—</strong>
+                        </div>
+                        <div class="flex justify-between py-2 border-b border-rose-800/70 print-border">
+                            <span class="text-rose-300 print-text-muted">Код инцидента (для экзаменатора):</span>
+                            <strong id="annul-incident-code" class="font-mono text-lg tracking-widest text-amber-300 print-text-dark text-right">—</strong>
+                        </div>
+                        <div class="flex justify-between py-2">
+                            <span class="text-rose-300 print-text-muted">Итоговая оценка:</span>
+                            <strong class="text-rose-300 print-text-dark font-black uppercase">АННУЛИРОВАНО (Неудовлетворительно)</strong>
+                        </div>
+                    </div>
+
+                    <!-- Блок допуска экзаменатором -->
+                    <div class="mt-6 max-w-2xl mx-auto bg-slate-900/90 border border-rose-500/40 rounded-xl p-5 sm:p-6 no-print">
+                        <div class="flex items-center gap-2.5 mb-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                            <h3 class="text-base font-bold text-white">Допуск экзаменатора на повторную попытку</h3>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed">
+                            Самостоятельный перезапуск заблокирован. Для повторного прохождения предъявите экран преподавателю. Экзаменатор может ввести мастер-ПИН или одноразовый код допуска для инцидента <strong id="annul-incident-inline" class="font-mono text-amber-300">----</strong>.
+                        </p>
+                        <form id="examiner-unlock-form" class="flex flex-col sm:flex-row gap-3">
+                            <input type="password" id="examiner-unlock-code" inputmode="numeric" maxlength="10" required
+                                placeholder="Введите ПИН или код допуска"
+                                class="flex-grow px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 font-mono tracking-wider focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 transition">
+                            <button type="submit"
+                                class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-bold text-sm transition shrink-0 cursor-pointer">
+                                Разрешить повторный вход
+                            </button>
+                        </form>
+                        <div id="examiner-unlock-error" class="hidden mt-3 text-xs sm:text-sm text-rose-400 font-medium"></div>
+                    </div>
+
+                    <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-4 no-print">
+                        <button type="button" onclick="window.print()"
+                            class="px-6 py-3 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-sm transition flex items-center gap-2 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                            </svg>
+                            <span>Распечатать протокол нарушения</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ПЕРВОЕ ПРЕДУПРЕЖДЕНИЕ (1/2) -->
+    <div id="modal-warning" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-slate-900 border-2 border-amber-500 rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl text-center">
+            <div class="w-16 h-16 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 mx-auto mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
+                Предупреждение • Нарушение 1 из 2
+            </span>
+            <h3 class="text-xl font-extrabold text-white mt-3 mb-2">
+                Зафиксирован уход со страницы!
+            </h3>
+            <p class="text-slate-300 text-sm leading-relaxed mb-6">
+                Вы свернули окно браузера или переключились на другую вкладку. При повторном нарушении тест будет <strong>немедленно аннулирован</strong>.
+            </p>
+            <button type="button" id="btn-close-warning"
+                class="w-full py-3 px-5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm sm:text-base transition cursor-pointer">
+                Я понял, вернуться к тесту
+            </button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ ОБ АННУЛИРОВАНИИ (2/2) -->
+    <div id="modal-annulled" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 no-print">
+        <div class="bg-rose-950 border-2 border-rose-500 rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl text-center">
+            <div class="w-16 h-16 rounded-full bg-rose-600/30 border-2 border-rose-500 flex items-center justify-center text-rose-300 mx-auto mb-4 animate-bounce">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-extrabold uppercase tracking-wider">
+                Нарушение 2 из 2 • Блокировка
+            </span>
+            <h3 class="text-2xl font-black text-white mt-3 mb-2 uppercase">
+                Ваш результат аннулирован!
+            </h3>
+            <p class="text-rose-200 text-sm leading-relaxed mb-6">
+                Вы повторно покинули страницу тестирования. Попытка заблокирована, сведения переданы в протокол экзаменатора.
+            </p>
+            <button type="button" id="btn-acknowledge-annulled"
+                class="w-full py-3 px-5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm sm:text-base transition cursor-pointer">
+                Перейти к протоколу аннулирования
+            </button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ПОДТВЕРЖДЕНИЕ ДОСРОЧНОГО ЗАВЕРШЕНИЯ ТЕСТА -->
+    <div id="modal-confirm-finish" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-2">Завершить тестирование?</h3>
+            <p id="confirm-finish-text" class="text-slate-300 text-sm leading-relaxed mb-6">
+                Вы уверены, что хотите завершить тест и отправить ответы на проверку?
+            </p>
+            <div class="flex items-center justify-end gap-3">
+                <button type="button" id="btn-cancel-finish"
+                    class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition cursor-pointer">
+                    Вернуться
+                </button>
+                <button type="button" id="btn-confirm-finish"
+                    class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition cursor-pointer">
+                    Да, завершить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ПАНЕЛЬ ЭКЗАМЕНАТОРА (5 кликов по логотипу) -->
+    <div id="modal-examiner-generator" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <h3 class="text-base sm:text-lg font-bold text-white">Панель экзаменатора</h3>
+                </div>
+                <button type="button" id="btn-close-generator" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Шаг 1: Авторизация преподавателя -->
+            <form id="gen-auth-form" class="space-y-4">
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    Введите мастер-ПИН преподавателя для доступа к генератору кодов допуска и журналу результатов Supabase.
+                </p>
+                <div>
+                    <label for="gen-master-pin" class="block text-xs font-medium text-slate-400 mb-1.5">Мастер-ПИН преподавателя</label>
+                    <input type="password" id="gen-master-pin" inputmode="numeric" required placeholder="Введите мастер-ПИН"
+                        class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-blue-500">
+                </div>
+                <div id="gen-auth-error" class="hidden text-xs text-rose-400 font-medium"></div>
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm transition cursor-pointer">
+                    Войти в панель экзаменатора
+                </button>
+            </form>
+
+            <!-- Шаг 2: Инструменты экзаменатора -->
+            <div id="gen-tool-panel" class="hidden space-y-6">
+                <!-- Генератор OTP -->
+                <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
+                    <h4 class="text-sm font-bold text-amber-300">1. Генератор одноразового кода допуска</h4>
+                    <p class="text-xs text-slate-400">
+                        Введите 4-значный <strong>Код инцидента</strong> с экрана студента, чтобы выдать код разблокировки:
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-3 items-center">
+                        <input type="text" id="gen-incident-input" inputmode="numeric" maxlength="4" placeholder="Код инцидента (4 цифры)"
+                            class="w-full sm:w-1/2 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-base tracking-widest focus:outline-none focus:border-amber-400">
+                        <div class="w-full sm:w-1/2 px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-center">
+                            <span class="text-[11px] text-slate-400 block">Код допуска:</span>
+                            <span id="gen-otp-output" class="text-2xl font-mono font-black tracking-widest text-emerald-400">----</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ведомость из Supabase -->
+                <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-sm font-bold text-blue-400">2. Облачная ведомость (Supabase)</h4>
+                        <button type="button" id="btn-load-supabase-results"
+                            class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition cursor-pointer">
+                            Загрузить ведомость
+                        </button>
+                    </div>
+                    <div id="supabase-admin-status" class="text-xs text-slate-400">
+                        Нажмите «Загрузить ведомость», чтобы получить последние результаты студентов из базы данных.
+                    </div>
+                    <div id="supabase-results-table-wrap" class="hidden overflow-x-auto max-h-64 border border-slate-800 rounded-lg">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead class="bg-slate-900 text-slate-300 sticky top-0">
+                                <tr>
+                                    <th class="p-2 border-b border-slate-800">Студент</th>
+                                    <th class="p-2 border-b border-slate-800">Группа</th>
+                                    <th class="p-2 border-b border-slate-800">Статус</th>
+                                    <th class="p-2 border-b border-slate-800">Оценка</th>
+                                    <th class="p-2 border-b border-slate-800">Время</th>
+                                </tr>
+                            </thead>
+                            <tbody id="supabase-results-tbody" class="divide-y divide-slate-800/70 text-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Подвал -->
+    <footer class="py-4 text-center text-xs text-slate-500 border-t border-slate-900 no-print">
+        Система контроля знаний медицинского колледжа • Защищенный режим тестирования
+    </footer>
+
+    <script>
+        /**
+         * =====================================================================
+         * 1. НАСТРОЙКИ SUPABASE (Вставьте сюда URL и Anon Key из вашего проекта)
+         * =====================================================================
+         */
+        const SUPABASE_URL = "https://vyynsadvmgxdfzrjacaj.supabase.co/rest/v1/";
+        const SUPABASE_ANON_KEY = "sb_publishable_-hPg1SOJzHozOI1RjVxw-w_FGr1jm8U";
+
+        let supabaseClient = null;
+        if (
+            window.supabase &&
+            SUPABASE_URL &&
+            SUPABASE_URL.startsWith("http") &&
+            SUPABASE_ANON_KEY &&
+            !SUPABASE_ANON_KEY.includes("ВСТАВЬТЕ")
+        ) {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        }
+
+        /**
+         * =====================================================================
+         * 2. НАСТРОЙКИ БЕЗОПАСНОСТИ И ДОПУСКА ЭКЗАМЕНАТОРА
+         * =====================================================================
+         */
+        const EXAMINER_PIN = "2026";
+        const OTP_SALT = 7391;
+
+        /**
+         * =====================================================================
+         * 3. БАЗА ВОПРОСОВ (40 вопросов: по 10 на каждый из 4 разделов)
+         * =====================================================================
+         */
+        const QUESTIONS_DB = [
+            // ================= 1. ТЕРАПИЯ (10 вопросов) =================
+            {
+                id: 'ter_1',
+                category: 'Терапия',
+                question: 'Какой препарат является средством первой линии для купирования приступа типичной стенокардии напряжения?',
+                options: [
+                    'Нитроглицерин сублингвально',
+                    'Ацетилсалициловая кислота внутрь',
+                    'Метопролол перорально',
+                    'Амлодипин внутрь'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ter_2',
+                category: 'Терапия',
+                question: 'Укажите наиболее характерный ЭКГ-признак острой стадии крупноочагового инфаркта миокарда с подъемом сегмента ST:',
+                options: [
+                    'Куполообразный подъем сегмента ST выше изолинии (дуга Парди)',
+                    'Удлинение интервала PQ более 0,20 сек',
+                    'Депрессия сегмента ST во всех грудных отведениях',
+                    'Появление высоких заостренных зубцов P'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ter_3',
+                category: 'Терапия',
+                question: 'Какое положение необходимо придать пациенту при развитии отека легких на фоне острой левожелудочковой недостаточности?',
+                options: [
+                    'Ортопноэ (сидя или полусидя со спущенными ногами)',
+                    'Горизонтальное с приподнятым ножным концом (Тренделенбурга)',
+                    'Строго горизонтальное на левом боку',
+                    'Горизонтальное на животе'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ter_4',
+                category: 'Терапия',
+                question: 'Для купирования острого приступа бронхиальной астмы применяются ингаляционные:',
+                options: [
+                    'Короткодействующие бета-2-адреномиметики (сальбутамол)',
+                    'Ингаляционные глюкокортикостероиды (будесонид)',
+                    'Антагонисты лейкотриеновых рецепторов (монтелукаст)',
+                    'Муколитики (ацетилцистеин)'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ter_5',
+                category: 'Терапия',
+                question: 'Какой уровень гликемии натощак в венозной плазме является диагностическим критерием сахарного диабета?',
+                options: [
+                    '≥ 7,0 ммоль/л',
+                    '≥ 5,5 ммоль/л',
+                    '≥ 6,1 ммоль/л',
+                    '≥ 11,1 ммоль/л'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ter_6',
+                category: 'Терапия',
+                question: 'Первоочередная неотложная помощь при гипогликемической коме заключается во внутривенном введении:',
+                options: [
+                    '40% раствора глюкозы струйно (40–60 мл)',
+                    'Инсулина короткого действия 10 ЕД',
+                    '0,9% раствора натрия хлорида 1000 мл капельно',
+                    '4% раствора натрия гидрокарбоната'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ter_7',
+                category: 'Терапия',
+                question: 'Какой клинический симптом наиболее характерен для правожелудочковой сердечной недостаточности?',
+                options: [
+                    'Отеки нижних конечностей, набухание шейных вен, гепатомегалия',
+                    'Кровохарканье и влажные мелкопузырчатые хрипы в легких',
+                    'Приступы удушья в ночное время (сердечная астма)',
+                    'Резкое снижение артериального давления при вставании'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ter_8',
+                category: 'Терапия',
+                question: 'Основной этиологический возбудитель внебольничной пневмонии у взрослых:',
+                options: [
+                    'Streptococcus pneumoniae (пневмококк)',
+                    'Mycobacterium tuberculosis',
+                    'Pseudomonas aeruginosa (синегнойная палочка)',
+                    'Clostridium difficile'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ter_9',
+                category: 'Терапия',
+                question: 'При железодефицитной анемии в общем анализе крови выявляются:',
+                options: [
+                    'Снижение гемоглобина, микроцитоз и гипохромия (ЦП < 0,85)',
+                    'Снижение гемоглобина, макроцитоз и гиперхромия (ЦП > 1,1)',
+                    'Выраженный лейкоцитоз со сдвигом влево до миелобластов',
+                    'Ретикулоцитарный криз и повышение непрямого билирубина'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ter_10',
+                category: 'Терапия',
+                question: 'Какой препарат применяется для неотложного снижения АД при неосложненном гипертоническом кризе сублингвально?',
+                options: [
+                    'Каптоприл 25–50 мг',
+                    'Эналаприл 5 мг',
+                    'Лозартан 50 мг',
+                    'Индапамид 2,5 мг'
+                ],
+                correct: 0
+            },
+
+            // ================= 2. ХИРУРГИЯ (10 вопросов) =================
+            {
+                id: 'sur_1',
+                category: 'Хирургия',
+                question: 'Положительный симптом Щеткина — Блюмберга свидетельствует о наличии у пациента:',
+                options: [
+                    'Раздражения брюшины (перитонита)',
+                    'Острого панкреатита без вовлечения брюшины',
+                    'Почечной колики',
+                    'Механической желтухи'
+                ],
+                correct: 0
+            },
+            {
+                id: 'sur_2',
+                category: 'Хирургия',
+                question: 'Какое действие категорически запрещено на догоспитальном этапе при подозрении на «острый живот»?',
+                options: [
+                    'Введение наркотических и ненаркотических анальгетиков, применение грелки',
+                    'Транспортировка пациента в положении лежа на носилках',
+                    'Прикладывание пузыря со льдом на область живота',
+                    'Измерение артериального давления и пульса'
+                ],
+                correct: 0
+            },
+            {
+                id: 'sur_3',
+                category: 'Хирургия',
+                question: 'Какова тактика фельдшера при выявлении ущемленной паховой грыжи на догоспитальном этапе?',
+                options: [
+                    'Экстренная госпитализация в хирургический стационар, вправление запрещено',
+                    'Осторожное ручное вправление грыжи после спазмолитиков',
+                    'Назначение теплой ванны и очистительной клизмы',
+                    'Наложение тугой давящей повязки и наблюдение на дому'
+                ],
+                correct: 0
+            },
+            {
+                id: 'sur_4',
+                category: 'Хирургия',
+                question: 'При открытом пневмотораксе на грудную клетку необходимо наложить:',
+                options: [
+                    'Окклюзионную (герметизирующую) повязку',
+                    'Спиральную повязку из сухого стерильного бинта',
+                    'Повязку Дезо',
+                    'Косыночную повязку'
+                ],
+                correct: 0
+            },
+            {
+                id: 'sur_5',
+                category: 'Хирургия',
+                question: 'Максимальное время наложения артериального жгута в теплое время года составляет:',
+                options: [
+                    'До 60 минут (1 часа)',
+                    'До 30 минут',
+                    'До 2 часов',
+                    'До 3 часов'
+                ],
+                correct: 0
+            },
+            {
+                id: 'sur_6',
+                category: 'Хирургия',
+                question: 'Абсолютным клиническим признаком перелома трубчатой кости является:',
+                options: [
+                    'Патологическая подвижность и крепитация костных отломков',
+                    'Выраженный отек и гематома в области травмы',
+                    'Резкая локальная болезненность при пальпации',
+                    'Нарушение функции конечности'
+                ],
+                correct: 0
+            },
+            {
+                id: 'sur_7',
+                category: 'Хирургия',
+                question: 'Для термического ожога II степени характерно образование:',
+                options: [
+                    'Пузырей, наполненных прозрачным серозным содержимым',
+                    'Только гиперемии и отека кожи без пузырей',
+                    'Плотного сухого струпа темно-коричневого цвета',
+                    'Обугливания кожи и подлежащих мышц'
+                ],
+                correct: 0
+            },
+            {
+                id: 'sur_8',
+                category: 'Хирургия',
+                question: 'Какой симптом характерен для прободной язвы желудка в первые часы заболевания?',
+                options: [
+                    'Внезапная «кинжальная» боль в эпигастрии и доскообразное напряжение мышц живота',
+                    'Опоясывающая боль и многократная неукротимая рвота',
+                    'Схваткообразная боль в пояснице с иррадиацией в пах',
+                    'Постепенно нарастающая боль в левой подвздошной области'
+                ],
+                correct: 0
+            },
+            {
+                id: 'sur_9',
+                category: 'Хирургия',
+                question: 'При переливании эритроцитсодержащих компонентов крови проведение биологической пробы включает:',
+                options: [
+                    'Трехкратное струйное введение по 10–15 мл с интервалом 3 минуты и оценкой состояния',
+                    'Однократное введение 50 мл препарата за 5 минут',
+                    'Капельное введение в течение 30 минут без перерыва',
+                    'Внутрикожную пробу в предплечье за 20 минут до трансфузии'
+                ],
+                correct: 0
+            },
+            {
+                id: 'sur_10',
+                category: 'Хирургия',
+                question: 'Рвота «кофейной гущей» и дегтеобразный стул (мелена) являются признаками:',
+                options: [
+                    'Кровотечения из верхних отделов желудочно-кишечного тракта',
+                    'Легочного кровотечения',
+                    'Кровотечения из геморроидальных узлов',
+                    'Острой кишечной непроходимости'
+                ],
+                correct: 0
+            },
+
+            // ================= 3. АКУШЕРСТВО И ГИНЕКОЛОГИЯ (10 вопросов) =================
+            {
+                id: 'obs_1',
+                category: 'Акушерство и гинекология',
+                question: 'Какие три симптома составляют классическую триаду преэклампсии?',
+                options: [
+                    'Артериальная гипертензия, протеинурия, отеки',
+                    'Гипотония, тахикардия, гипертермия',
+                    'Кровотечение, боль внизу живота, задержка менструации',
+                    'Анемия, лейкоцитоз, повышение СОЭ'
+                ],
+                correct: 0
+            },
+            {
+                id: 'obs_2',
+                category: 'Акушерство и гинекология',
+                question: 'Препаратом выбора для профилактики и купирования судорог при тяжелой преэклампсии и эклампсии является:',
+                options: [
+                    'Магния сульфат 25% внутривенно',
+                    'Диазепам внутримышечно',
+                    'Дротаверин внутривенно',
+                    'Кальция глюконат 10%'
+                ],
+                correct: 0
+            },
+            {
+                id: 'obs_3',
+                category: 'Акушерство и гинекология',
+                question: 'Какой клинический признак позволяет отличить предлежание плаценты от преждевременной отслойки нормально расположенной плаценты (ПОНРП)?',
+                options: [
+                    'Безболезненное наружное кровотечение алой кровью при нормальном тонусе матки',
+                    'Резкая распирающая боль в животе и гипертонус матки',
+                    'Выраженная брадикардия плода без наружного кровотечения',
+                    'Повышение температуры тела до 39 °C'
+                ],
+                correct: 0
+            },
+            {
+                id: 'obs_4',
+                category: 'Акушерство и гинекология',
+                question: 'Физиологическая кровопотеря в родах через естественные родовые пути не должна превышать:',
+                options: [
+                    '0,5% от массы тела женщины (до 500 мл)',
+                    '1,5% от массы тела женщины (до 1000 мл)',
+                    '2,0% от массы тела женщины',
+                    '50 мл независимо от веса'
+                ],
+                correct: 0
+            },
+            {
+                id: 'obs_5',
+                category: 'Акушерство и гинекология',
+                question: 'Для профилактики гипотонического кровотечения в третьем периоде родов (активное ведение) сразу после рождения плода вводят:',
+                options: [
+                    'Окситоцин 10 ЕД внутримышечно',
+                    'Метилэргометрин 5 мл внутривенно',
+                    'Атропин 0,1% подкожно',
+                    'Прогестерон внутримышечно'
+                ],
+                correct: 0
+            },
+            {
+                id: 'obs_6',
+                category: 'Акушерство и гинекология',
+                question: 'Второй период нормальных родов начинается с момента:',
+                options: [
+                    'Полного раскрытия шейки матки (10–12 см) и заканчивается рождением плода',
+                    'Появления регулярных схваток',
+                    'Излития околоплодных вод',
+                    'Рождения плода и заканчивается рождением последа'
+                ],
+                correct: 0
+            },
+            {
+                id: 'obs_7',
+                category: 'Акушерство и гинекология',
+                question: 'Наиболее частая причина гипотонического кровотечения в раннем послеродовом периоде:',
+                options: [
+                    'Снижение сократительной способности миометрия (атония/гипотония матки)',
+                    'Разрыв шейки матки I степени',
+                    'Преждевременное излитие околоплодных вод',
+                    'Тазовое предлежание плода'
+                ],
+                correct: 0
+            },
+            {
+                id: 'obs_8',
+                category: 'Акушерство и гинекология',
+                question: 'Для нарушенной внематочной беременности по типу разрыва маточной трубы характерно:',
+                options: [
+                    'Внезапная резкая боль внизу живота, симптомы внутрибрюшного кровотечения, геморрагический шок',
+                    'Обильные гнойные выделения из половых путей и озноб',
+                    'Повышение АД до 180/110 мм рт. ст. и головная боль',
+                    'Постепенное увеличение живота в течение нескольких месяцев'
+                ],
+                correct: 0
+            },
+            {
+                id: 'obs_9',
+                category: 'Акушерство и гинекология',
+                question: 'Что определяется с помощью третьего приема Леопольда — Левицкого?',
+                options: [
+                    'Характер предлежащей части плода (головка или тазовый конец) и ее отношение ко входу в малый таз',
+                    'Высота стояния дна матки',
+                    'Позиция и вид позиции плода (положение спинки)',
+                    'Степень раскрытия маточного зева'
+                ],
+                correct: 0
+            },
+            {
+                id: 'obs_10',
+                category: 'Акушерство и гинекология',
+                question: 'Прием Креде — Лазаревича применяется в акушерстве для:',
+                options: [
+                    'Выделения отделившегося последа наружными приемами',
+                    'Защиты промежности в период изгнания плода',
+                    'Остановки кровотечения при разрыве промежности',
+                    'Поворота плода на ножку'
+                ],
+                correct: 0
+            },
+
+            // ================= 4. ПЕДИАТРИЯ (10 вопросов) =================
+            {
+                id: 'ped_1',
+                category: 'Педиатрия',
+                question: 'Оценка состояния новорожденного по шкале Апгар проводится:',
+                options: [
+                    'На 1-й и 5-й минутах после рождения',
+                    'Сразу после перевязки пуповины и через 2 часа',
+                    'Через 10 и 30 минут после рождения',
+                    'Только при выписке из родильного дома'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ped_2',
+                category: 'Педиатрия',
+                question: 'Какой клинический симптом является ведущим при остром стенозирующем ларинготрахеите (ложном крупе) у детей?',
+                options: [
+                    'Грубый «лающий» кашель, осиплость голоса и инспираторная одышка',
+                    'Экспираторная одышка со свистящими хрипами на выдохе',
+                    'Приступообразный спазматический кашель с репризами',
+                    'Обильная гнойная мокрота по утрам'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ped_3',
+                category: 'Педиатрия',
+                question: 'Какой жаропонижающий препарат разрешен к применению у детей с первых месяцев жизни?',
+                options: [
+                    'Парацетамол (10–15 мг/кг на прием)',
+                    'Ацетилсалициловая кислота (Аспирин)',
+                    'Метамизол натрия (Анальгин) в таблетках планово',
+                    'Нимесулид'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ped_4',
+                category: 'Педиатрия',
+                question: 'Для «бледной» лихорадки у ребенка (в отличие от «розовой») характерны:',
+                options: [
+                    'Холодные стопы и кисти, мраморность кожи, озноб на фоне высокой температуры',
+                    'Горячие на ощупь кожные покровы и гиперемия лица',
+                    'Отсутствие тахикардии при температуре 39,5 °C',
+                    'Повышенная потливость и чувство жара'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ped_5',
+                category: 'Педиатрия',
+                question: 'При менингококкемии у ребенка на коже появляется характерная сыпь:',
+                options: [
+                    'Геморрагическая звездчатая сыпь с некрозом в центре, не исчезающая при надавливании',
+                    'Мелкоточечная розовая сыпь на гиперемированном фоне с бледным носогубным треугольником',
+                    'Везикулезная сыпь на волосистой части головы (ложный полиморфизм)',
+                    'Пятнисто-папулезная сыпь с этапностью высыпания сверху вниз'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ped_6',
+                category: 'Педиатрия',
+                question: 'Основной метод лечения легкой и среднетяжелой степени эксикоза (обезвоживания) при острых кишечных инфекциях у детей:',
+                options: [
+                    'Оральная регидратация глюкозо-солевыми растворами (Регидрон Био и др.) дробно',
+                    'Немедленное назначение лоперамида',
+                    'Голодная пауза на 48 часов и прием только кипяченой воды',
+                    'Очистительная клизма с гипертоническим раствором'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ped_7',
+                category: 'Педиатрия',
+                question: 'К какому возрасту у доношенного здорового ребенка в норме закрывается большой родничок?',
+                options: [
+                    'К 12–18 месяцам жизни',
+                    'К 2–3 месяцам жизни',
+                    'К 6 месяцам жизни',
+                    'К 3 годам жизни'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ped_8',
+                category: 'Педиатрия',
+                question: 'Первая вакцинация против туберкулеза (БЦЖ-М) в родильном доме проводится здоровым новорожденным на:',
+                options: [
+                    '3–7 день жизни',
+                    'Первые 24 часа жизни',
+                    '14 день жизни',
+                    '1 месяц жизни'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ped_9',
+                category: 'Педиатрия',
+                question: 'Специфическая профилактика рахита у доношенных детей проводится путем назначения:',
+                options: [
+                    'Витамина D3 (холекальциферола) в профилактической дозе',
+                    'Препаратов кальция внутримышечно',
+                    'Витамина C в высоких дозах',
+                    'Железа сульфата с рождения'
+                ],
+                correct: 0
+            },
+            {
+                id: 'ped_10',
+                category: 'Педиатрия',
+                question: 'При проведении сердечно-легочной реанимации (СЛР) у детей соотношение компрессий грудной клетки и вдохов одним спасателем составляет:',
+                options: [
+                    '30 : 2 (начинают с 5 спасательных вдохов при асфиксии)',
+                    '10 : 1',
+                    '5 : 1',
+                    '60 : 5'
+                ],
+                correct: 0
+            }
+        ];
+
+        /**
+         * СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+         */
+        const STATE = {
+            studentName: '',
+            studentGroup: '',
+            questions: [],
+            userAnswers: [],
+            currentIndex: 0,
+            isActive: false,
+            isFinished: false,
+            isAnnulled: false,
+            violations: 0,
+            isAwayFromPage: false,   // Флаг текущего нахождения вне вкладки
+            lastViolationTime: 0,
+            timeLeft: 40 * 60,
+            timerInterval: null,
+            startTime: null,
+            endTime: null,
+            attemptNumber: 1,
+            readmissionLog: [],
+            lastAnnulledRecord: null
+        };
+
+        const STORAGE_KEY_ANNULLED = 'medcollege_test_annulled_records_v2';
+        const STORAGE_KEY_COMPLETED = 'medcollege_test_completed_records_v2';
+        const STORAGE_KEY_ACTIVE_SESSION = 'medcollege_test_active_session_v2';
+
+        /**
+         * ОТПРАВКА РЕЗУЛЬТАТА В SUPABASE
+         */
+        async function syncResultToSupabase(payload, statusElementId) {
+            const statusEl = statusElementId ? document.getElementById(statusElementId) : null;
+            if (!supabaseClient) {
+                if (statusEl) {
+                    statusEl.textContent = 'Локальный режим (ключи Supabase не указаны в index.html).';
+                }
+                return;
+            }
+
+            if (statusEl) {
+                statusEl.textContent = 'Сохранение протокола в базу данных Supabase...';
+            }
+
+            try {
+                const { error } = await supabaseClient
+                    .from('test_results')
+                    .insert([payload]);
+
+                if (error) throw error;
+
+                if (statusEl) {
+                    statusEl.textContent = '✔ Результат успешно сохранен в облачной базе данных Supabase.';
+                    statusEl.classList.add('text-emerald-400');
+                }
+            } catch (err) {
+                console.error('Ошибка отправки в Supabase:', err);
+                if (statusEl) {
+                    statusEl.textContent = '⚠ Не удалось отправить в Supabase (проверьте интернет или настройки RLS).';
+                    statusEl.classList.add('text-amber-400');
+                }
+            }
+        }
+
+        /**
+         * ГЕНЕРАЦИЯ КОДА ИНЦИДЕНТА И ПРОВЕРКА КОДА ДОПУСКА ЭКЗАМЕНАТОРА
+         */
+        function generateIncidentCode() {
+            return String(Math.floor(1000 + Math.random() * 9000));
+        }
+
+        function computeExaminerOtp(incidentCode) {
+            const clean = String(incidentCode || '').replace(/\D/g, '');
+            if (clean.length !== 4) return null;
+            const num = parseInt(clean, 10);
+            const pinNum = parseInt(EXAMINER_PIN.replace(/\D/g, '') || '2026', 10);
+            const raw = ((num * 37 + pinNum * 13 + OTP_SALT) % 9000) + 1000;
+            return String(raw);
+        }
+
+        function verifyExaminerAccess(inputCode, incidentCode) {
+            const cleanInput = String(inputCode || '').trim();
+            if (!cleanInput) return false;
+            if (cleanInput === EXAMINER_PIN) return true;
+            const expectedOtp = computeExaminerOtp(incidentCode);
+            if (expectedOtp && cleanInput === expectedOtp) return true;
+            return false;
+        }
+
+        /**
+         * АЛГОРИТМ ФИШЕРА — ЙЕЙТСА
+         */
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function prepareShuffledQuestions() {
+            const shuffledQuestions = shuffleArray(QUESTIONS_DB);
+            return shuffledQuestions.map(q => {
+                const optionObjects = q.options.map((text, idx) => ({
+                    text: text,
+                    isCorrect: idx === q.correct
+                }));
+                const shuffledOptions = shuffleArray(optionObjects);
+                const newCorrectIndex = shuffledOptions.findIndex(o => o.isCorrect);
+
+                return {
+                    id: q.id,
+                    category: q.category,
+                    question: q.question,
+                    options: shuffledOptions.map(o => o.text),
+                    correct: newCorrectIndex
+                };
+            });
+        }
+
+        function formatDateTime(dateObj) {
+            const pad = n => String(n).padStart(2, '0');
+            const d = pad(dateObj.getDate());
+            const m = pad(dateObj.getMonth() + 1);
+            const y = dateObj.getFullYear();
+            const h = pad(dateObj.getHours());
+            const min = pad(dateObj.getMinutes());
+            const s = pad(dateObj.getSeconds());
+            return `${d}.${m}.${y} в ${h}:${min}:${s}`;
+        }
+
+        /**
+         * СОХРАНЕНИЕ СОСТОЯНИЯ АКТИВНОЙ СЕССИИ (защита от закрытия/обновления вкладки)
+         */
+        function saveActiveSessionState() {
+            if (!STATE.isActive || STATE.isFinished || STATE.isAnnulled) {
+                clearActiveSessionState();
+                return;
+            }
+            try {
+                const snapshot = {
+                    name: STATE.studentName,
+                    group: STATE.studentGroup,
+                    violations: STATE.violations,
+                    answered: STATE.userAnswers.filter(a => a !== null).length,
+                    total: STATE.questions.length,
+                    attemptNumber: STATE.attemptNumber,
+                    readmissionLog: STATE.readmissionLog,
+                    updatedAt: Date.now()
+                };
+                localStorage.setItem(STORAGE_KEY_ACTIVE_SESSION, JSON.stringify(snapshot));
+            } catch (e) {}
+        }
+
+        function clearActiveSessionState() {
+            try {
+                localStorage.removeItem(STORAGE_KEY_ACTIVE_SESSION);
+            } catch (e) {}
+        }
+
+        function getActiveSessionState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_ACTIVE_SESSION);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        /**
+         * РАБОТА С ХРАНИЛИЩЕМ АННУЛИРОВАНИЙ
+         */
+        function getStudentKey(name, group) {
+            return `${name.trim().toLowerCase()}_${group.trim().toLowerCase()}`;
+        }
+
+        function saveAnnulmentRecord(record) {
+            clearActiveSessionState();
+            try {
+                const rawLocal = localStorage.getItem(STORAGE_KEY_ANNULLED);
+                const rawSession = sessionStorage.getItem(STORAGE_KEY_ANNULLED);
+                const records = JSON.parse(rawLocal || rawSession || '{}');
+                const key = getStudentKey(record.name, record.group);
+                records[key] = record;
+                records['__LAST_SESSION_ANNULLED__'] = record;
+
+                localStorage.setItem(STORAGE_KEY_ANNULLED, JSON.stringify(records));
+                sessionStorage.setItem(STORAGE_KEY_ANNULLED, JSON.stringify(records));
+            } catch (e) {}
+        }
+
+        function clearAnnulmentRecord(name = null, group = null) {
+            clearActiveSessionState();
+            try {
+                const rawLocal = localStorage.getItem(STORAGE_KEY_ANNULLED);
+                const rawSession = sessionStorage.getItem(STORAGE_KEY_ANNULLED);
+                const records = JSON.parse(rawLocal || rawSession || '{}');
+
+                if (name && group) {
+                    delete records[getStudentKey(name, group)];
+                }
+                if (records['__LAST_SESSION_ANNULLED__']) {
+                    const lastKey = getStudentKey(
+                        records['__LAST_SESSION_ANNULLED__'].name || '',
+                        records['__LAST_SESSION_ANNULLED__'].group || ''
+                    );
+                    delete records[lastKey];
+                    delete records['__LAST_SESSION_ANNULLED__'];
+                }
+
+                localStorage.setItem(STORAGE_KEY_ANNULLED, JSON.stringify(records));
+                sessionStorage.setItem(STORAGE_KEY_ANNULLED, JSON.stringify(records));
+            } catch (e) {}
+        }
+
+        function checkAnnulmentRecord(name = null, group = null) {
+            try {
+                const rawLocal = localStorage.getItem(STORAGE_KEY_ANNULLED);
+                const rawSession = sessionStorage.getItem(STORAGE_KEY_ANNULLED);
+                const records = JSON.parse(rawLocal || rawSession || '{}');
+
+                if (name && group) {
+                    const key = getStudentKey(name, group);
+                    if (records[key]) return records[key];
+                }
+                if (records['__LAST_SESSION_ANNULLED__']) {
+                    return records['__LAST_SESSION_ANNULLED__'];
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        /**
+         * ХРАНЕНИЕ ЗАВЕРШЕННЫХ ПОПЫТОК
+         */
+        function saveCompletedRecord(record) {
+            clearActiveSessionState();
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_COMPLETED);
+                const records = JSON.parse(raw || '{}');
+                records[getStudentKey(record.name, record.group)] = record;
+                localStorage.setItem(STORAGE_KEY_COMPLETED, JSON.stringify(records));
+            } catch (e) {}
+        }
+
+        function checkCompletedRecord(name, group) {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_COMPLETED);
+                const records = JSON.parse(raw || '{}');
+                return records[getStudentKey(name, group)] || null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function clearCompletedRecord(name, group) {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_COMPLETED);
+                const records = JSON.parse(raw || '{}');
+                delete records[getStudentKey(name, group)];
+                localStorage.setItem(STORAGE_KEY_COMPLETED, JSON.stringify(records));
+            } catch (e) {}
+        }
+
+        /**
+         * ПЕРЕКЛЮЧЕНИЕ ЭКРАНОВ
+         */
+        function showScreen(screenId) {
+            ['screen-start', 'screen-quiz', 'screen-result', 'screen-annulled'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            const statusBar = document.getElementById('test-status-bar');
+            if (screenId === 'screen-quiz') {
+                statusBar.classList.remove('hidden');
+            } else {
+                statusBar.classList.add('hidden');
+            }
+        }
+
+        /**
+         * ЗАПУСК ТЕСТИРОВАНИЯ
+         */
+        function startTest(name, group, isReadmission = false, initialViolations = 0) {
+            if (!isReadmission) {
+                const existingBan = checkAnnulmentRecord(name, group);
+                if (existingBan) {
+                    renderAnnulledScreen(existingBan);
+                    return;
+                }
+            }
+
+            STATE.studentName = name.trim();
+            STATE.studentGroup = group.trim();
+            STATE.questions = prepareShuffledQuestions();
+            STATE.userAnswers = new Array(STATE.questions.length).fill(null);
+            STATE.currentIndex = 0;
+            STATE.isActive = true;
+            STATE.isFinished = false;
+            STATE.isAnnulled = false;
+            STATE.violations = initialViolations;
+            STATE.isAwayFromPage = false;
+            STATE.lastViolationTime = 0;
+            STATE.timeLeft = 40 * 60;
+            STATE.startTime = new Date();
+
+            saveActiveSessionState();
+            updateViolationBadge();
+            renderQuestionGrid();
+            renderCurrentQuestion();
+            startTimer();
+            showScreen('screen-quiz');
+
+            if (initialViolations === 1) {
+                document.getElementById('modal-warning').classList.remove('hidden');
+            }
+        }
+
+        /**
+         * ТАЙМЕР ОБРАТНОГО ОТСЧЕТА
+         */
+        function startTimer() {
+            clearInterval(STATE.timerInterval);
+            updateTimerUI();
+
+            STATE.timerInterval = setInterval(() => {
+                if (!STATE.isActive) {
+                    clearInterval(STATE.timerInterval);
+                    return;
+                }
+                STATE.timeLeft--;
+                updateTimerUI();
+
+                if (STATE.timeLeft <= 0) {
+                    clearInterval(STATE.timerInterval);
+                    finishTest(true);
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const mins = Math.floor(Math.max(0, STATE.timeLeft) / 60);
+            const secs = Math.max(0, STATE.timeLeft) % 60;
+            const display = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            const timerEl = document.getElementById('timer-display');
+            const timerBox = document.getElementById('timer-box');
+
+            timerEl.textContent = display;
+
+            if (STATE.timeLeft <= 180) {
+                timerBox.classList.remove('text-blue-400', 'border-slate-700');
+                timerBox.classList.add('text-rose-400', 'border-rose-500/50', 'bg-rose-950/40');
+            }
+        }
+
+        /**
+         * ОТРИСОВКА ТЕКУЩЕГО ВОПРОСА
+         */
+        function renderCurrentQuestion() {
+            const q = STATE.questions[STATE.currentIndex];
+            const total = STATE.questions.length;
+            const currentNum = STATE.currentIndex + 1;
+
+            const catBadge = document.getElementById('question-category-badge');
+            catBadge.textContent = q.category;
+
+            catBadge.className = 'px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border ';
+            if (q.category === 'Терапия') {
+                catBadge.className += 'bg-blue-500/15 text-blue-400 border-blue-500/30';
+            } else if (q.category === 'Хирургия') {
+                catBadge.className += 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+            } else if (q.category === 'Акушерство и гинекология') {
+                catBadge.className += 'bg-purple-500/15 text-purple-400 border-purple-500/30';
+            } else {
+                catBadge.className += 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+            }
+
+            document.getElementById('current-q-num').textContent = currentNum;
+            document.getElementById('total-q-num').textContent = total;
+
+            const answeredCount = STATE.userAnswers.filter(a => a !== null).length;
+            const percent = Math.round((answeredCount / total) * 100);
+            document.getElementById('progress-percent').textContent = `${percent}% выполнено`;
+            document.getElementById('progress-bar').style.width = `${Math.max(2.5, percent)}%`;
+            document.getElementById('answered-counter').textContent = `Отвечено: ${answeredCount} / ${total}`;
+
+            document.getElementById('question-text').textContent = `${currentNum}. ${q.question}`;
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            const letters = ['А', 'Б', 'В', 'Г'];
+            q.options.forEach((optText, idx) => {
+                const isSelected = STATE.userAnswers[STATE.currentIndex] === idx;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-full text-left p-4 rounded-xl border transition flex items-start gap-3.5 cursor-pointer ${
+                    isSelected
+                        ? 'bg-blue-600/20 border-blue-500 text-white shadow-md shadow-blue-500/10'
+                        : 'bg-slate-950/70 border-slate-800 hover:border-slate-600 hover:bg-slate-800/50 text-slate-200'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-xs font-bold border ${
+                        isSelected
+                            ? 'bg-blue-500 border-blue-400 text-white'
+                            : 'bg-slate-900 border-slate-700 text-slate-400'
+                    }">
+                        ${letters[idx]}
+                    </span>
+                    <span class="text-sm sm:text-base leading-snug pt-0.5">${optText}</span>
+                `;
+
+                btn.addEventListener('click', () => {
+                    STATE.userAnswers[STATE.currentIndex] = idx;
+                    saveActiveSessionState();
+                    renderCurrentQuestion();
+                    updateQuestionGrid();
+                });
+
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('btn-prev').disabled = STATE.currentIndex === 0;
+
+            const btnNext = document.getElementById('btn-next');
+            const btnFinish = document.getElementById('btn-finish');
+
+            if (STATE.currentIndex === total - 1) {
+                btnNext.classList.add('hidden');
+                btnFinish.classList.remove('hidden');
+            } else {
+                btnNext.classList.remove('hidden');
+                btnFinish.classList.add('hidden');
+            }
+
+            updateQuestionGrid();
+        }
+
+        /**
+         * СЕТКА БЫСТРОЙ НАВИГАЦИИ ПО ВОПРОСАМ (1..40)
+         */
+        function renderQuestionGrid() {
+            const grid = document.getElementById('question-grid');
+            grid.innerHTML = '';
+
+            STATE.questions.forEach((_, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = idx + 1;
+                btn.dataset.index = idx;
+                btn.className = 'h-7 rounded text-xs font-semibold transition cursor-pointer flex items-center justify-center border';
+                btn.addEventListener('click', () => {
+                    STATE.currentIndex = idx;
+                    renderCurrentQuestion();
+                });
+                grid.appendChild(btn);
+            });
+            updateQuestionGrid();
+        }
+
+        function updateQuestionGrid() {
+            const gridButtons = document.getElementById('question-grid').children;
+            for (let i = 0; i < gridButtons.length; i++) {
+                const btn = gridButtons[i];
+                const isCurrent = i === STATE.currentIndex;
+                const isAnswered = STATE.userAnswers[i] !== null;
+
+                let cls = 'h-7 rounded text-xs font-semibold transition cursor-pointer flex items-center justify-center border ';
+                if (isCurrent) {
+                    cls += 'bg-blue-600 border-blue-400 text-white ring-2 ring-blue-500/40';
+                } else if (isAnswered) {
+                    cls += 'bg-emerald-950/60 border-emerald-600/50 text-emerald-300 hover:bg-emerald-900/60';
+                } else {
+                    cls += 'bg-slate-950 border-slate-800 text-slate-500 hover:border-slate-600 hover:text-slate-300';
+                }
+                btn.className = cls;
+            }
+        }
+
+        /**
+         * СИСТЕМА АНТИ-ЧИТ (КОНТРОЛЬ СВОРАЧИВАНИЯ, ВКЛАДКИ И ФОКУСА ОКНА)
+         */
+        function handleCheatDeparture(source) {
+            if (!STATE.isActive || STATE.isFinished || STATE.isAnnulled) return;
+
+            // Если уже зафиксирован уход за этот цикл переключения — не дублируем
+            if (STATE.isAwayFromPage) return;
+
+            const now = Date.now();
+            if (now - STATE.lastViolationTime < 600) {
+                return;
+            }
+
+            STATE.isAwayFromPage = true;
+            STATE.lastViolationTime = now;
+            STATE.violations += 1;
+
+            saveActiveSessionState();
+            updateViolationBadge();
+
+            if (STATE.violations === 1) {
+                document.getElementById('modal-warning').classList.remove('hidden');
+            } else if (STATE.violations >= 2) {
+                annulTest();
+            }
+        }
+
+        function handleCheatReturn() {
+            if (!STATE.isActive || STATE.isFinished || STATE.isAnnulled) return;
+            STATE.isAwayFromPage = false;
+        }
+
+        function updateViolationBadge() {
+            const countEl = document.getElementById('violation-count');
+            const dotEl = document.getElementById('violation-dot');
+            const badgeEl = document.getElementById('violation-badge');
+
+            countEl.textContent = STATE.violations;
+            if (STATE.violations === 0) {
+                dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                badgeEl.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs sm:text-sm font-medium';
+            } else if (STATE.violations === 1) {
+                dotEl.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping';
+                badgeEl.classList.remove('border-slate-700', 'bg-slate-800');
+                badgeEl.classList.add('border-amber-500/60', 'bg-amber-950/50');
+            } else if (STATE.violations >= 2) {
+                dotEl.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                badgeEl.classList.add('border-rose-500', 'bg-rose-950');
+            }
+        }
+
+        /**
+         * АННУЛИРОВАНИЕ ТЕСТА ПРИ 2-М НАРУШЕНИИ
+         */
+        function annulTest(customRecord = null) {
+            STATE.isActive = false;
+            STATE.isAnnulled = true;
+            clearInterval(STATE.timerInterval);
+
+            document.getElementById('modal-warning').classList.add('hidden');
+            document.getElementById('modal-confirm-finish').classList.add('hidden');
+
+            const record = customRecord || {
+                name: STATE.studentName,
+                group: STATE.studentGroup,
+                time: formatDateTime(new Date()),
+                answered: STATE.userAnswers.filter(a => a !== null).length,
+                total: STATE.questions.length || 40,
+                incidentCode: generateIncidentCode(),
+                attemptNumber: STATE.attemptNumber,
+                readmissionLog: STATE.readmissionLog
+            };
+
+            STATE.lastAnnulledRecord = record;
+            saveAnnulmentRecord(record);
+
+            // Показываем всплывающее окно об аннулировании
+            document.getElementById('modal-annulled').classList.remove('hidden');
+
+            // Параллельно готовим красный протокол на фоне и отправляем в Supabase
+            renderAnnulledScreen(record);
+
+            syncResultToSupabase({
+                student_name: record.name,
+                student_group: record.group,
+                status: 'annulled',
+                score: 0,
+                total_questions: record.total,
+                percentage: 0,
+                grade: 'АННУЛИРОВАНО (Списывание)',
+                violations: 2,
+                attempt_number: record.attemptNumber || 1,
+                incident_code: record.incidentCode,
+                category_stats: null,
+                readmission_log: record.readmissionLog || []
+            }, 'supabase-annul-status');
+        }
+
+        function renderAnnulledScreen(record) {
+            const incidentCode = record.incidentCode || generateIncidentCode();
+            record.incidentCode = incidentCode;
+            STATE.studentName = record.name;
+            STATE.studentGroup = record.group;
+            if (record.attemptNumber) STATE.attemptNumber = record.attemptNumber;
+            if (Array.isArray(record.readmissionLog)) STATE.readmissionLog = record.readmissionLog;
+
+            document.getElementById('annul-name').textContent = record.name;
+            document.getElementById('annul-group').textContent = record.group;
+            document.getElementById('annul-time').textContent = record.time;
+            document.getElementById('annul-progress').textContent = `${record.answered} из ${record.total}`;
+            document.getElementById('annul-incident-code').textContent = incidentCode;
+            document.getElementById('annul-incident-inline').textContent = incidentCode;
+
+            const unlockInput = document.getElementById('examiner-unlock-code');
+            const unlockErr = document.getElementById('examiner-unlock-error');
+            if (unlockInput) unlockInput.value = '';
+            if (unlockErr) unlockErr.classList.add('hidden');
+
+            showScreen('screen-annulled');
+        }
+
+        /**
+         * ШТАТНОЕ ЗАВЕРШЕНИЕ ТЕСТА И ПОДСЧЕТ РЕЗУЛЬТАТОВ
+         */
+        function finishTest(isTimeOut = false) {
+            STATE.isActive = false;
+            STATE.isFinished = true;
+            STATE.endTime = new Date();
+            clearInterval(STATE.timerInterval);
+
+            document.getElementById('modal-confirm-finish').classList.add('hidden');
+            document.getElementById('modal-warning').classList.add('hidden');
+            document.getElementById('modal-annulled').classList.add('hidden');
+
+            const categories = [
+                'Терапия',
+                'Хирургия',
+                'Акушерство и гинекология',
+                'Педиатрия'
+            ];
+
+            const stats = {};
+            categories.forEach(cat => {
+                stats[cat] = { correct: 0, total: 0 };
+            });
+
+            let totalCorrect = 0;
+            const totalQuestions = STATE.questions.length;
+
+            STATE.questions.forEach((q, idx) => {
+                const userAns = STATE.userAnswers[idx];
+                const isCorrect = userAns === q.correct;
+                if (isCorrect) totalCorrect++;
+
+                if (stats[q.category]) {
+                    stats[q.category].total += 1;
+                    if (isCorrect) stats[q.category].correct += 1;
+                }
+            });
+
+            const percentage = Math.round((totalCorrect / totalQuestions) * 100);
+
+            let gradeText = '';
+            let gradeColorClass = '';
+            if (percentage >= 90) {
+                gradeText = '5 (Отлично)';
+                gradeColorClass = 'text-emerald-400';
+            } else if (percentage >= 75) {
+                gradeText = '4 (Хорошо)';
+                gradeColorClass = 'text-blue-400';
+            } else if (percentage >= 60) {
+                gradeText = '3 (Удовлетворительно)';
+                gradeColorClass = 'text-amber-400';
+            } else {
+                gradeText = '2 (Неудовлетворительно)';
+                gradeColorClass = 'text-rose-400';
+            }
+
+            document.getElementById('res-name').textContent = STATE.studentName;
+            document.getElementById('res-group').textContent = STATE.studentGroup;
+            document.getElementById('res-datetime').textContent = formatDateTime(STATE.endTime) + (isTimeOut ? ' (время истекло)' : '');
+            document.getElementById('res-score-summary').textContent = `${totalCorrect} из ${totalQuestions} баллов (${percentage}%) • Попытка №${STATE.attemptNumber} • Нарушений: ${STATE.violations}/2`;
+
+            const gradeEl = document.getElementById('result-grade');
+            gradeEl.textContent = gradeText;
+            gradeEl.className = `text-2xl sm:text-3xl font-black ${gradeColorClass} print-text-dark`;
+
+            const readmissionBanner = document.getElementById('res-readmission-banner');
+            const readmissionText = document.getElementById('res-readmission-text');
+            if (STATE.readmissionLog.length > 0) {
+                readmissionBanner.classList.remove('hidden');
+                readmissionText.innerHTML = STATE.readmissionLog
+                    .map(entry => `<div><strong>Отметка экзаменатора:</strong> ${entry}</div>`)
+                    .join('');
+            } else {
+                readmissionBanner.classList.add('hidden');
+                readmissionText.innerHTML = '';
+            }
+
+            const sessionCode = generateIncidentCode();
+
+            saveCompletedRecord({
+                name: STATE.studentName,
+                group: STATE.studentGroup,
+                time: formatDateTime(STATE.endTime),
+                grade: gradeText,
+                score: `${totalCorrect}/${totalQuestions} (${percentage}%)`,
+                incidentCode: sessionCode,
+                attemptNumber: STATE.attemptNumber,
+                readmissionLog: STATE.readmissionLog
+            });
+
+            // Отправка итогового протокола в Supabase
+            syncResultToSupabase({
+                student_name: STATE.studentName,
+                student_group: STATE.studentGroup,
+                status: 'completed',
+                score: totalCorrect,
+                total_questions: totalQuestions,
+                percentage: percentage,
+                grade: gradeText,
+                violations: STATE.violations,
+                attempt_number: STATE.attemptNumber,
+                incident_code: sessionCode,
+                category_stats: stats,
+                readmission_log: STATE.readmissionLog
+            }, 'supabase-save-status');
+
+            const breakdownContainer = document.getElementById('category-breakdown');
+            breakdownContainer.innerHTML = '';
+
+            categories.forEach(cat => {
+                const item = stats[cat];
+                const catPct = item.total > 0 ? Math.round((item.correct / item.total) * 100) : 0;
+                const barColor = catPct >= 75 ? 'bg-emerald-500' : (catPct >= 60 ? 'bg-amber-500' : 'bg-rose-500');
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-950/70 border border-slate-800 rounded-xl p-4 print-bg-light print-border';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-bold text-sm text-slate-200 print-text-dark">${cat}</span>
+                        <span class="text-sm font-extrabold text-white print-text-dark">${item.correct} / ${item.total} (${catPct}%)</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden no-print">
+                        <div class="h-full ${barColor} rounded-full" style="width: ${catPct}%"></div>
+                    </div>
+                `;
+                breakdownContainer.appendChild(card);
+            });
+
+            renderReviewList();
+            showScreen('screen-result');
+        }
+
+        function renderReviewList() {
+            const list = document.getElementById('review-list');
+            list.innerHTML = '';
+
+            STATE.questions.forEach((q, idx) => {
+                const userAns = STATE.userAnswers[idx];
+                const isCorrect = userAns === q.correct;
+                const userText = userAns !== null ? q.options[userAns] : 'Ответ не выбран';
+                const correctText = q.options[q.correct];
+
+                const item = document.createElement('div');
+                item.className = `p-4 rounded-xl border ${
+                    isCorrect
+                        ? 'bg-emerald-950/20 border-emerald-800/50'
+                        : 'bg-rose-950/25 border-rose-800/60'
+                } print-bg-light print-border`;
+
+                item.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-xs font-bold uppercase text-slate-400 print-text-muted">${idx + 1}. ${q.category}</span>
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                            isCorrect
+                                ? 'bg-emerald-500/20 text-emerald-400'
+                                : 'bg-rose-500/20 text-rose-400'
+                        } print-text-dark">
+                            ${isCorrect ? 'Верно' : 'Ошибка'}
+                        </span>
+                    </div>
+                    <p class="text-sm sm:text-base font-semibold text-white print-text-dark mb-2.5">${q.question}</p>
+                    <div class="text-xs sm:text-sm space-y-1">
+                        <div class="${isCorrect ? 'text-emerald-300' : 'text-rose-300'} print-text-dark">
+                            <span class="text-slate-400 print-text-muted">Ваш ответ:</span> <strong>${userText}</strong>
+                        </div>
+                        ${!isCorrect ? `
+                        <div class="text-emerald-300 print-text-dark">
+                            <span class="text-slate-400 print-text-muted">Правильный ответ:</span> <strong>${correctText}</strong>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        /**
+         * ЗАГРУЗКА ВЕДОМОСТИ ИЗ SUPABASE В ПАНЕЛИ ЭКЗАМЕНАТОРА
+         */
+        async function loadSupabaseResultsForExaminer() {
+            const statusEl = document.getElementById('supabase-admin-status');
+            const tableWrap = document.getElementById('supabase-results-table-wrap');
+            const tbody = document.getElementById('supabase-results-tbody');
+
+            if (!supabaseClient) {
+                statusEl.textContent = 'Supabase не подключен. Укажите SUPABASE_URL и SUPABASE_ANON_KEY в коде страницы.';
+                statusEl.className = 'text-xs text-amber-400';
+                return;
+            }
+
+            statusEl.textContent = 'Загрузка данных из Supabase...';
+            statusEl.className = 'text-xs text-blue-400';
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('test_results')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(100);
+
+                if (error) throw error;
+
+                if (!data || data.length === 0) {
+                    statusEl.textContent = 'База данных пока пуста (нет завершенных или аннулированных попыток).';
+                    statusEl.className = 'text-xs text-slate-400';
+                    tableWrap.classList.add('hidden');
+                    return;
+                }
+
+                tbody.innerHTML = '';
+                data.forEach(row => {
+                    const tr = document.createElement('tr');
+                    const isAnnul = row.status === 'annulled';
+                    const dateStr = row.created_at ? formatDateTime(new Date(row.created_at)) : '—';
+                    tr.innerHTML = `
+                        <td class="p-2 font-medium text-white">${row.student_name || '—'}</td>
+                        <td class="p-2 text-slate-300">${row.student_group || '—'}</td>
+                        <td class="p-2">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-bold ${
+                                isAnnul ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'
+                            }">
+                                ${isAnnul ? 'Аннулирован' : 'Сдан'}
+                            </span>
+                        </td>
+                        <td class="p-2 font-semibold ${isAnnul ? 'text-rose-400' : 'text-emerald-400'}">
+                            ${row.grade || '—'} (${row.score}/${row.total_questions})
+                        </td>
+                        <td class="p-2 text-slate-400 whitespace-nowrap">${dateStr}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                statusEl.textContent = `Загружено записей: ${data.length}`;
+                statusEl.className = 'text-xs text-emerald-400';
+                tableWrap.classList.remove('hidden');
+            } catch (err) {
+                console.error('Ошибка чтения из Supabase:', err);
+                statusEl.textContent = 'Ошибка при загрузке ведомости из Supabase. Проверьте SQL-политики (SELECT).';
+                statusEl.className = 'text-xs text-rose-400';
+            }
+        }
+
+        /**
+         * ИНИЦИАЛИЗАЦИЯ СОБЫТИЙ ПРИ ЗАГРУЗКЕ СТРАНИЦЫ
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            // 1. Проверка при загрузке: если тест уже был аннулирован
+            const sessionBan = checkAnnulmentRecord();
+            if (sessionBan) {
+                renderAnnulledScreen(sessionBan);
+            } else {
+                // Проверяем, не закрыл/обновил ли студент вкладку во время активного теста
+                const interruptedSession = getActiveSessionState();
+                if (interruptedSession && interruptedSession.name && interruptedSession.group) {
+                    const nextViolations = (interruptedSession.violations || 0) + 1;
+                    STATE.attemptNumber = interruptedSession.attemptNumber || 1;
+                    STATE.readmissionLog = interruptedSession.readmissionLog || [];
+
+                    if (nextViolations >= 2) {
+                        clearActiveSessionState();
+                        annulTest({
+                            name: interruptedSession.name,
+                            group: interruptedSession.group,
+                            time: formatDateTime(new Date()),
+                            answered: interruptedSession.answered || 0,
+                            total: interruptedSession.total || 40,
+                            incidentCode: generateIncidentCode(),
+                            attemptNumber: STATE.attemptNumber,
+                            readmissionLog: STATE.readmissionLog
+                        });
+                    } else {
+                        startTest(interruptedSession.name, interruptedSession.group, true, 1);
+                    }
+                }
+            }
+
+            // 2. Обработка формы старта
+            document.getElementById('start-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const nameInput = document.getElementById('student-name');
+                const groupInput = document.getElementById('student-group');
+                const errorBox = document.getElementById('start-error-box');
+
+                const name = nameInput.value.trim();
+                const group = groupInput.value.trim();
+
+                if (!name || !group) {
+                    errorBox.textContent = 'Пожалуйста, укажите полностью ФИО и номер учебной группы.';
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+
+                const banned = checkAnnulmentRecord(name, group);
+                if (banned) {
+                    renderAnnulledScreen(banned);
+                    return;
+                }
+
+                const completed = checkCompletedRecord(name, group);
+                if (completed) {
+                    const incCode = completed.incidentCode || generateIncidentCode();
+                    completed.incidentCode = incCode;
+                    saveCompletedRecord(completed);
+
+                    errorBox.innerHTML = `
+                        <div class="space-y-3">
+                            <p class="font-semibold text-rose-200">
+                                Студент <strong>${completed.name}</strong> (гр. ${completed.group}) уже завершил тестирование (${completed.time}) с результатом: <strong>${completed.grade}</strong>.
+                            </p>
+                            <p class="text-xs text-rose-200/90">
+                                Повторная попытка возможна только с разрешения экзаменатора. Код сессии для преподавателя: <strong class="font-mono text-amber-300 text-sm">${incCode}</strong>
+                            </p>
+                            <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                                <input type="password" id="start-examiner-code" inputmode="numeric" placeholder="ПИН или код допуска экзаменатора"
+                                    class="flex-grow px-3 py-2 rounded-lg bg-slate-950 border border-rose-500/50 text-white font-mono text-sm focus:outline-none focus:border-amber-400">
+                                <button type="button" id="btn-start-examiner-unlock"
+                                    class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer shrink-0">
+                                    Разрешить пересдачу
+                                </button>
+                            </div>
+                            <div id="start-unlock-msg" class="hidden text-xs text-amber-300 font-medium"></div>
+                        </div>
+                    `;
+                    errorBox.classList.remove('hidden');
+
+                    document.getElementById('btn-start-examiner-unlock').addEventListener('click', () => {
+                        const codeVal = document.getElementById('start-examiner-code').value;
+                        const msgEl = document.getElementById('start-unlock-msg');
+                        if (verifyExaminerAccess(codeVal, incCode)) {
+                            const nowStr = new Date().toLocaleTimeString('ru-RU');
+                            STATE.attemptNumber = (completed.attemptNumber || 1) + 1;
+                            STATE.readmissionLog = [
+                                ...(completed.readmissionLog || []),
+                                `Повторный допуск разрешен экзаменатором (время: ${nowStr}) — Попытка №${STATE.attemptNumber}`
+                            ];
+                            clearCompletedRecord(name, group);
+                            errorBox.classList.add('hidden');
+                            startTest(name, group, true, 0);
+                        } else {
+                            msgEl.textContent = 'Неверный ПИН или код допуска экзаменатора.';
+                            msgEl.classList.remove('hidden');
+                        }
+                    });
+                    return;
+                }
+
+                errorBox.classList.add('hidden');
+                STATE.attemptNumber = 1;
+                STATE.readmissionLog = [];
+                startTest(name, group, false, 0);
+            });
+
+            // 2.1. Форма допуска экзаменатором на экране аннулирования
+            document.getElementById('examiner-unlock-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const codeInput = document.getElementById('examiner-unlock-code');
+                const errEl = document.getElementById('examiner-unlock-error');
+                const activeBan = checkAnnulmentRecord(STATE.studentName, STATE.studentGroup) || checkAnnulmentRecord();
+                const incidentCode = activeBan ? activeBan.incidentCode : '';
+
+                if (verifyExaminerAccess(codeInput.value, incidentCode)) {
+                    const studentName = (activeBan && activeBan.name) ? activeBan.name : STATE.studentName;
+                    const studentGroup = (activeBan && activeBan.group) ? activeBan.group : STATE.studentGroup;
+                    const prevAttempts = (activeBan && activeBan.attemptNumber) ? activeBan.attemptNumber : STATE.attemptNumber;
+                    const prevLog = (activeBan && Array.isArray(activeBan.readmissionLog)) ? activeBan.readmissionLog : STATE.readmissionLog;
+
+                    const nowTime = new Date().toLocaleTimeString('ru-RU');
+                    STATE.attemptNumber = prevAttempts + 1;
+                    STATE.readmissionLog = [
+                        ...prevLog,
+                        `Повторный допуск разрешен экзаменатором после аннулирования (время: ${nowTime}) — Попытка №${STATE.attemptNumber}`
+                    ];
+
+                    clearAnnulmentRecord(studentName, studentGroup);
+                    clearCompletedRecord(studentName, studentGroup);
+                    errEl.classList.add('hidden');
+                    codeInput.value = '';
+
+                    startTest(studentName, studentGroup, true, 0);
+                } else {
+                    errEl.textContent = 'Доступ отклонен: неверный мастер-ПИН или одноразовый код допуска.';
+                    errEl.classList.remove('hidden');
+                    codeInput.value = '';
+                    codeInput.focus();
+                }
+            });
+
+            // 2.2. Скрытый вызов панели экзаменатора (5 кликов по заголовку/логотипу)
+            let logoClickCount = 0;
+            let logoClickTimer = null;
+            document.getElementById('examiner-secret-trigger').addEventListener('click', () => {
+                if (STATE.isActive) return;
+
+                logoClickCount++;
+                clearTimeout(logoClickTimer);
+                logoClickTimer = setTimeout(() => {
+                    logoClickCount = 0;
+                }, 2000);
+
+                if (logoClickCount >= 5) {
+                    logoClickCount = 0;
+                    document.getElementById('gen-auth-form').classList.remove('hidden');
+                    document.getElementById('gen-tool-panel').classList.add('hidden');
+                    document.getElementById('gen-master-pin').value = '';
+                    document.getElementById('gen-auth-error').classList.add('hidden');
+                    document.getElementById('gen-incident-input').value = '';
+                    document.getElementById('gen-otp-output').textContent = '----';
+                    document.getElementById('modal-examiner-generator').classList.remove('hidden');
+                }
+            });
+
+            document.getElementById('btn-close-generator').addEventListener('click', () => {
+                document.getElementById('modal-examiner-generator').classList.add('hidden');
+            });
+
+            document.getElementById('gen-auth-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const pinVal = document.getElementById('gen-master-pin').value.trim();
+                const errEl = document.getElementById('gen-auth-error');
+                if (pinVal === EXAMINER_PIN) {
+                    errEl.classList.add('hidden');
+                    document.getElementById('gen-auth-form').classList.add('hidden');
+                    document.getElementById('gen-tool-panel').classList.remove('hidden');
+                    document.getElementById('gen-incident-input').focus();
+                } else {
+                    errEl.textContent = 'Неверный мастер-ПИН преподавателя.';
+                    errEl.classList.remove('hidden');
+                }
+            });
+
+            document.getElementById('gen-incident-input').addEventListener('input', (e) => {
+                const otp = computeExaminerOtp(e.target.value);
+                document.getElementById('gen-otp-output').textContent = otp || '----';
+            });
+
+            document.getElementById('btn-load-supabase-results').addEventListener('click', () => {
+                loadSupabaseResultsForExaminer();
+            });
+
+            // 3. Навигация по вопросам
+            document.getElementById('btn-prev').addEventListener('click', () => {
+                if (STATE.currentIndex > 0) {
+                    STATE.currentIndex--;
+                    renderCurrentQuestion();
+                }
+            });
+
+            document.getElementById('btn-next').addEventListener('click', () => {
+                if (STATE.currentIndex < STATE.questions.length - 1) {
+                    STATE.currentIndex++;
+                    renderCurrentQuestion();
+                }
+            });
+
+            // 4. Завершение теста
+            document.getElementById('btn-finish').addEventListener('click', () => {
+                const unanswered = STATE.userAnswers.filter(a => a === null).length;
+                const textEl = document.getElementById('confirm-finish-text');
+                if (unanswered > 0) {
+                    textEl.innerHTML = `У вас остались неотвеченные вопросы: <strong class="text-amber-400">${unanswered} шт.</strong> Они будут засчитаны как неверные. Вы уверены, что хотите завершить тест?`;
+                } else {
+                    textEl.textContent = 'Вы ответили на все 40 вопросов. Завершить тестирование и сформировать протокол?';
+                }
+                document.getElementById('modal-confirm-finish').classList.remove('hidden');
+            });
+
+            document.getElementById('btn-cancel-finish').addEventListener('click', () => {
+                document.getElementById('modal-confirm-finish').classList.add('hidden');
+            });
+
+            document.getElementById('btn-confirm-finish').addEventListener('click', () => {
+                finishTest(false);
+            });
+
+            // 5. Закрытие модального предупреждения о 1-м нарушении
+            document.getElementById('btn-close-warning').addEventListener('click', () => {
+                document.getElementById('modal-warning').classList.add('hidden');
+                STATE.isAwayFromPage = false;
+            });
+
+            // 5.1. Закрытие всплывающего окна об аннулировании (переход к протоколу)
+            document.getElementById('btn-acknowledge-annulled').addEventListener('click', () => {
+                document.getElementById('modal-annulled').classList.add('hidden');
+            });
+
+            // 6. Разбор ошибок
+            document.getElementById('btn-toggle-review').addEventListener('click', () => {
+                const container = document.getElementById('review-container');
+                const btnText = document.getElementById('toggle-review-text');
+                const isHidden = container.classList.contains('hidden');
+
+                if (isHidden) {
+                    container.classList.remove('hidden');
+                    btnText.textContent = 'Скрыть разбор ответов';
+                } else {
+                    container.classList.add('hidden');
+                    btnText.textContent = 'Показать разбор ответов';
+                }
+            });
+
+            // 7. АНТИ-ЧИТ: Отслеживание ухода со страницы (сворачивание, переключение вкладки, переключение окна)
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    handleCheatDeparture('visibilitychange');
+                } else {
+                    handleCheatReturn();
+                }
+            });
+
+            window.addEventListener('blur', () => {
+                handleCheatDeparture('blur');
+            });
+
+            window.addEventListener('focus', () => {
+                handleCheatReturn();
+            });
+
+            // 8. АНТИ-ЧИТ: Запрет контекстного меню и горячих клавиш
+            document.addEventListener('contextmenu', (e) => {
+                if (STATE.isActive) {
+                    e.preventDefault();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (!STATE.isActive) return;
+
+                if (
+                    (e.ctrlKey && ['c', 'C', 'с', 'С', 'u', 'U', 's', 'S', 'a', 'A'].includes(e.key)) ||
+                    e.key === 'F12'
+                ) {
+                    e.preventDefault();
+                }
+            });
+
+            // 9. Предупреждение при попытке закрыть или обновить страницу
+            window.addEventListener('beforeunload', (e) => {
+                if (STATE.isActive && !STATE.isFinished && !STATE.isAnnulled) {
+                    saveActiveSessionState();
+                    e.preventDefault();
+                    e.returnValue = 'Внимание! Тестирование еще не завершено. При закрытии или обновлении страницы будет засчитано нарушение.';
+                    return e.returnValue;
+                }
+            });
+        });
+    </script>
+</body>
+</html>
